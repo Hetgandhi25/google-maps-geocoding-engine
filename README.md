@@ -1,49 +1,93 @@
-# Antigravity Geocoding Automation System
+# 🌍 Google Maps Geocoding Engine
 
-This is a complete Python Playwright automation system that reads building records from an Excel file, uses your logged-in Antigravity session to find their Latitude and Longitude via AI-assisted analysis, and writes the results back to a new Excel file.
+An automated, zero-cost, and state-aware geocoding pipeline designed to extract highly accurate Latitude and Longitude coordinates from Google Maps for bulk address datasets.
 
-## Features
+---
 
-- **Persistent Playwright Context**: Reuse your existing logged-in session, meaning you only need to log in manually the first time.
-- **Batch Processing**: Processes multiple rows per prompt to significantly speed up extraction.
-- **Robust Parsing**: resilient coordinate extraction supporting different LLM response formats.
-- **Validation**: Automatically rejects invalid coordinates (-90 to 90 for Lat, -180 to 180 for Lon).
-- **Resume Capability**: Automatically reads `lat_log.csv` to resume from the last completed row if the script is interrupted.
-- **Safe Excel Updates**: Non-destructive updates. Always preserves `building.xls` and creates `building_updated.xlsx`.
+## 🚀 Overview
 
-## Directory Structure
+Traditionally, geocoding thousands of addresses requires expensive API quotas (e.g., Google Maps Geocoding API costs $5.00 per 1,000 requests). 
 
+This project completely bypasses those costs by utilizing **Playwright** (browser automation) to visually search Google Maps and dynamically extract coordinates directly from the internal routing URL, ensuring **100% Google-level accuracy with a $0 cost footprint**.
+
+## 🛠️ Tech Stack
+
+- **Core Language**: Python 3.10+
+- **Automation Engine**: Playwright (Chromium)
+- **Data Processing**: Pandas, OpenPyxl, xlrd
+- **Architecture**: Headed/Headless state-aware scraping loop
+
+## 📊 System Architecture & Flow
+
+```mermaid
+graph TD
+    A[Input Data: building.xls] --> B(excel_reader.py)
+    B -->|Check State| C{Already Processed?}
+    C -->|Yes| D[Skip Row]
+    C -->|No| E[Build Search Query]
+    E --> F[google_maps_client.py]
+    
+    subgraph Playwright Automation
+    F -->|Launch Chrome| G[Google Maps Search URL]
+    G --> H{Wait for Redirection}
+    H -->|URL updates to @lat,lon| I[Extract via Regex]
+    H -->|CAPTCHA Detected| J[Pause & Wait for User]
+    J --> G
+    end
+    
+    I --> K(logger.py)
+    K -->|Instant Backup| L[logs/lat_log.csv]
+    K -->|Batch Update| M[building_updated.xlsx]
 ```
-D:\Lat-Log\
-├── building.xls              # Source file (Input)
-├── building_updated.xlsx     # Output file
-├── playwright_profile\       # Persistent browser profile
-├── logs\
-│   ├── lat_log.csv           # Master log of all processed rows
-│   ├── error_log.txt
-│   ├── session_log.txt
-│   ├── prompt_log.txt
-│   └── raw_response_log.txt
-├── config.py                 # System configuration
-├── main.py                   # Entry point
-└── ... (other python files)
+
+## 📂 Project Structure
+
+```text
+├── config.py                 # Central configuration (Paths, Delays, Toggles)
+├── excel_reader.py           # Handles reading/writing to Excel & resume logic
+├── google_maps_client.py     # Core Playwright automation & extraction engine
+├── logger.py                 # Instant CSV backup logging
+├── main.py                   # Main execution loop
+├── test_isolated.py          # Script for testing single addresses
+├── validate_3_rows.py        # Objective evidence generator & screenshot script
+├── requirements.txt          # Python dependencies
+└── .gitignore                # Protects sensitive profiles, logs, and raw data
 ```
 
-## Setup & Installation
+## 🛡️ Key Features
 
-1. Install Python 3.9+
-2. Install dependencies:
-   ```bash
-   pip install -r requirements.txt
-   playwright install chromium
-   ```
+1. **Zero API Costs**: Bypasses the need for paid enterprise API keys.
+2. **Anti-Bot Evasion**: 
+   - Uses persistent Chromium profiles to retain cookies (appears as a trusted human).
+   - Randomized human-like typing and delays between requests.
+   - Detects CAPTCHAs, pauses the system, and allows manual solving without crashing.
+3. **Resilient "Resume" Capability**: 
+   - Uses `lat_log.csv` as an instant transactional backup.
+   - If the script crashes or is manually stopped, restarting it will **instantly resume** at the exact row it left off without losing a single coordinate or repeating work.
+4. **URL-based Extraction**: Doesn't rely on fragile HTML DOM scraping. It reads the highly reliable viewport coordinates natively pushed to the URL by the Google Maps routing engine.
 
-## Usage
+## ⚙️ Installation & Usage
 
-1. (Optional) Tune configuration in `config.py` (e.g., `BATCH_SIZE`).
-2. (Optional) Run `python selector_inspector.py` if you need to debug the Antigravity UI selectors.
-3. Run the main script:
-   ```bash
-   python main.py
-   ```
-4. **On first run**: The browser will launch. You will have 60 seconds to manually log in to the Antigravity interface if required. Once logged in, the session is saved in `playwright_profile/` for subsequent runs.
+### 1. Install Dependencies
+Ensure you have Python installed, then run:
+```bash
+pip install -r requirements.txt
+playwright install chromium
+```
+
+### 2. Configure Data
+Place your raw excel dataset into the root folder as `building.xls`.
+
+### 3. Run the Engine
+```bash
+python main.py
+```
+
+### 4. Live Monitoring
+Since the engine processes the Excel file in batches, do **not** open the Excel file while it is running. Instead, monitor the live CSV backups:
+```powershell
+Get-Content -Path logs\lat_log.csv -Wait
+```
+
+---
+*Disclaimer: This tool is built for internal data enrichment. Always respect Google's Terms of Service and apply reasonable delays between requests to avoid IP bans.*
