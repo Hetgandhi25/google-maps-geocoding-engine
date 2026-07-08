@@ -1,0 +1,24 @@
+# Virtual environments
+.venv/
+env/
+venv/
+ENV/
+
+# Python cache files
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Project specific ignores
+logs/
+playwright_profile/
+validation/
+
+# Data files (Do not push 17MB+ Excel files to GitHub)
+*.xls
+*.xlsx
+*.csv
+
+# Secrets / Config
+.env
